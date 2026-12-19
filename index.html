@@ -141,7 +141,7 @@ input,select,textarea{width:100%;border:1.5px solid #d8e2e6;border-radius:12px;p
     <div id="expList"></div>
   </section>
 
-  <div class="sync" id="syncState">同步中… · v3</div>
+  <div class="sync" id="syncState">同步中… · v4</div>
 </main>
 
 <button id="fab" aria-label="新增">＋</button>
@@ -251,7 +251,15 @@ const INFO={
 "부산 송도해상케이블카":["景點","海上纜車，水晶車廂看海"],
 "합천일류돼지국밥":["餐廳","豬肉湯飯，24 小時（沙上）"]
 };
-let state={plan:{},expenses:{},visited:{},memo:"",rate:43};
+const EMBEDDED_PLACES=REGIONS.flatMap(([region,names])=>names.map(name=>({name,region,category:(INFO[name]||["其他",""])[0],intro:(INFO[name]||["其他",""])[1]})));
+let placesData=EMBEDDED_PLACES;
+function normalizePlaces(raw){
+  if(!raw)return null;
+  const arr=Array.isArray(raw)?raw:Object.keys(raw).sort((a,b)=>(isNaN(a)||isNaN(b)?String(a).localeCompare(String(b)):Number(a)-Number(b))).map(k=>raw[k]);
+  const list=arr.filter(x=>x&&x.name).map(x=>({name:String(x.name),region:String(x.region||"🍲 其他"),category:String(x.category||x.cat||"其他"),intro:String(x.intro||"")}));
+  return list.length?list:null;
+}
+let state={plan:{},expenses:{},visited:{},memo:"",rate:43,places:null};
 let curTab="places",curDay=DAYS[0][0],editId=null,pendingPlace=null;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -268,10 +276,11 @@ async function req(path,method="GET",body){
 async function pull(){
   try{
     const d=await req("");
-    state={plan:d?.plan||{},expenses:d?.expenses||{},visited:d?.visited||{},memo:d?.memo||"",rate:d?.rate||43};
-    $("syncState").textContent="已同步 · "+new Date().toLocaleTimeString("zh-TW",{hour:"2-digit",minute:"2-digit",second:"2-digit"})+" · v3";
+    state={plan:d?.plan||{},expenses:d?.expenses||{},visited:d?.visited||{},memo:d?.memo||"",rate:d?.rate||43,places:d?.places||null};
+    placesData=normalizePlaces(state.places)||EMBEDDED_PLACES;
+    $("syncState").textContent="已同步 · "+new Date().toLocaleTimeString("zh-TW",{hour:"2-digit",minute:"2-digit",second:"2-digit"})+" · v4";
     render();
-  }catch(e){$("syncState").textContent="同步失敗，檢查網路後會自動重試 · v3";}
+  }catch(e){$("syncState").textContent="同步失敗，檢查網路後會自動重試 · v4";}
 }
 async function push(path,method,body){try{await req(path,method,body);await pull();}catch(e){alert("儲存失敗，請檢查網路再試一次");}}
 
@@ -285,14 +294,16 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
 
 /* places */
 function renderPlaces(){
-  $("places").innerHTML=REGIONS.map(([region,names])=>`
-    <h3>${region} <span class="muted">${names.length} 個</span></h3>
-    <div class="card">${names.map(n=>{const done=!!state.visited[key(n)];return `
+  const groups=[];const byRegion={};
+  placesData.forEach(pl=>{if(!byRegion[pl.region]){byRegion[pl.region]=[];groups.push(pl.region);}byRegion[pl.region].push(pl);});
+  $("places").innerHTML=groups.map(region=>{const list=byRegion[region];return `
+    <h3>${esc(region)} <span class="muted">${list.length} 個</span></h3>
+    <div class="card">${list.map(pl=>{const n=pl.name;const done=!!state.visited[key(n)];return `
       <div class="place ${done?"done":""}">
         <input type="checkbox" ${done?"checked":""} data-visit="${esc(n)}" aria-label="已去過">
-        <div class="name"><a target="_blank" rel="noopener" href="https://map.naver.com/p/search/${encodeURIComponent(n+" 부산")}">${esc(n)}</a>${INFO[n]?`<div class="intro"><span class="tag t-${INFO[n][0]}">${INFO[n][0]}</span>${esc(INFO[n][1])}</div>`:""}</div>
+        <div class="name"><a target="_blank" rel="noopener" href="https://map.naver.com/p/search/${encodeURIComponent(n+" 부산")}">${esc(n)}</a>${pl.intro||pl.category?`<div class="intro"><span class="tag t-${esc(pl.category||"其他")}">${esc(pl.category||"其他")}</span>${esc(pl.intro||"")}</div>`:""}</div>
         <button class="btn ghost small" data-add="${esc(n)}">＋行程</button>
-      </div>`}).join("")}</div>`).join("");
+      </div>`}).join("")}</div>`}).join("");
   document.querySelectorAll("[data-visit]").forEach(c=>c.onchange=()=>push("/visited/"+key(c.dataset.visit),"PUT",c.checked||null));
   document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{pendingPlace=b.dataset.add;$("dayDlg").showModal();});
 }
@@ -317,7 +328,7 @@ function addrHtml(addr,title){
     // 舊行程沒有 addr：用標題比對已知地點，自動補 Naver 連結
     const t=(title||"").trim().replace(/^\d{1,2}\s*[:：]\s*\d{2}\s*/,"").trim();
     if(!t)return "";
-    const known=REGIONS.flatMap(r=>r[1])
+    const known=placesData.map(pl=>pl.name)
       .filter(n=>t.includes(n)||(t.length>=2&&n.includes(t)))
       .sort((a,b)=>b.length-a.length)[0];
     const q=known||(/[\uAC00-\uD7A3]/.test(t)?t:"");
