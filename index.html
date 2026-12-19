@@ -34,6 +34,9 @@ a{color:var(--mist-dark)}
 .place.done .name a{color:var(--muted);text-decoration:line-through}
 .place .tag{margin:0 6px 0 0;padding:1px 8px;font-size:11px;vertical-align:2px}
 .place .intro{color:var(--muted);font-size:13px;margin-top:2px}
+.place .status{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:1px;white-space:nowrap}
+.place .status.scheduled{background:#e7f0f3;color:var(--mist-dark)}
+.place .status.visited{background:#e8f6f0;color:#27865f}
 input[type=checkbox]{width:20px;height:20px;accent-color:var(--mist-dark);flex:none}
 .btn{border:0;border-radius:999px;background:var(--mist);color:#fff;padding:7px 12px;font-size:13px;font-weight:700;cursor:pointer}
 .btn.ghost{background:#eef3f5;color:var(--mist-dark)}
@@ -141,7 +144,7 @@ input,select,textarea{width:100%;border:1.5px solid #d8e2e6;border-radius:12px;p
     <div id="expList"></div>
   </section>
 
-  <div class="sync" id="syncState">同步中… · v4</div>
+  <div class="sync" id="syncState">同步中… · v5</div>
 </main>
 
 <button id="fab" aria-label="新增">＋</button>
@@ -278,9 +281,9 @@ async function pull(){
     const d=await req("");
     state={plan:d?.plan||{},expenses:d?.expenses||{},visited:d?.visited||{},memo:d?.memo||"",rate:d?.rate||43,places:d?.places||null};
     placesData=normalizePlaces(state.places)||EMBEDDED_PLACES;
-    $("syncState").textContent="已同步 · "+new Date().toLocaleTimeString("zh-TW",{hour:"2-digit",minute:"2-digit",second:"2-digit"})+" · v4";
+    $("syncState").textContent="已同步 · "+new Date().toLocaleTimeString("zh-TW",{hour:"2-digit",minute:"2-digit",second:"2-digit"})+" · v5";
     render();
-  }catch(e){$("syncState").textContent="同步失敗，檢查網路後會自動重試 · v4";}
+  }catch(e){$("syncState").textContent="同步失敗，檢查網路後會自動重試 · v5";}
 }
 async function push(path,method,body){try{await req(path,method,body);await pull();}catch(e){alert("儲存失敗，請檢查網路再試一次");}}
 
@@ -293,15 +296,26 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
 });
 
 /* places */
+function isScheduled(name){
+  const encoded=encodeURIComponent(name);
+  return Object.values(state.plan||{}).some(day=>Object.values(day||{}).some(it=>{
+    if(!it||typeof it!=="object")return false;
+    const title=String(it.title||"").trim().replace(/^\d{1,2}\s*[:：]\s*\d{2}\s*/,"").trim();
+    const addr=String(it.addr||"");
+    let decodedAddr=addr;
+    try{decodedAddr=decodeURIComponent(addr);}catch(e){}
+    return title===name||title.includes(name)||addr.includes(encoded)||decodedAddr.includes(name);
+  }));
+}
 function renderPlaces(){
   const groups=[];const byRegion={};
   placesData.forEach(pl=>{if(!byRegion[pl.region]){byRegion[pl.region]=[];groups.push(pl.region);}byRegion[pl.region].push(pl);});
   $("places").innerHTML=groups.map(region=>{const list=byRegion[region];return `
     <h3>${esc(region)} <span class="muted">${list.length} 個</span></h3>
-    <div class="card">${list.map(pl=>{const n=pl.name;const done=!!state.visited[key(n)];return `
+    <div class="card">${list.map(pl=>{const n=pl.name;const visited=!!state.visited[key(n)];const scheduled=isScheduled(n);const done=visited||scheduled;const status=`${scheduled?'<span class="status scheduled">已排入</span>':""}${visited?'<span class="status visited">已去過</span>':""}`;return `
       <div class="place ${done?"done":""}">
-        <input type="checkbox" ${done?"checked":""} data-visit="${esc(n)}" aria-label="已去過">
-        <div class="name"><a target="_blank" rel="noopener" href="https://map.naver.com/p/search/${encodeURIComponent(n+" 부산")}">${esc(n)}</a>${pl.intro||pl.category?`<div class="intro"><span class="tag t-${esc(pl.category||"其他")}">${esc(pl.category||"其他")}</span>${esc(pl.intro||"")}</div>`:""}</div>
+        <input type="checkbox" ${visited?"checked":""} data-visit="${esc(n)}" aria-label="已去過">
+        <div class="name"><a target="_blank" rel="noopener" href="https://map.naver.com/p/search/${encodeURIComponent(n+" 부산")}">${esc(n)}</a>${status}${pl.intro||pl.category?`<div class="intro"><span class="tag t-${esc(pl.category||"其他")}">${esc(pl.category||"其他")}</span>${esc(pl.intro||"")}</div>`:""}</div>
         <button class="btn ghost small" data-add="${esc(n)}">＋行程</button>
       </div>`}).join("")}</div>`}).join("");
   document.querySelectorAll("[data-visit]").forEach(c=>c.onchange=()=>push("/visited/"+key(c.dataset.visit),"PUT",c.checked||null));
