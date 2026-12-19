@@ -29,6 +29,8 @@ a{color:var(--mist-dark)}
 .place .name{flex:1;min-width:0}
 .place .name a{color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;word-break:break-word}
 .place.done .name a{color:var(--muted);text-decoration:line-through}
+.place .tag{margin:0 6px 0 0;padding:1px 8px;font-size:11px;vertical-align:2px}
+.place .intro{color:var(--muted);font-size:13px;margin-top:2px}
 input[type=checkbox]{width:20px;height:20px;accent-color:var(--mist-dark);flex:none}
 .btn{border:0;border-radius:999px;background:var(--mist);color:#fff;padding:7px 12px;font-size:13px;font-weight:700;cursor:pointer}
 .btn.ghost{background:#eef3f5;color:var(--mist-dark)}
@@ -41,6 +43,8 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--mist-dark);flex:n
 .plan-item .body{flex:1;min-width:0}
 .plan-item .title{font-weight:800;font-size:16px}
 .plan-item.done .title{color:var(--muted);text-decoration:line-through}
+.plan-item .addr{margin-top:3px;font-size:14px;word-break:break-word}
+.plan-item .addr a{color:var(--mist-dark);text-decoration:underline;text-underline-offset:2px}
 .rowbtns{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}
 nav{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);border-top:1px solid #e3ebee;display:grid;grid-template-columns:repeat(4,1fr);padding:10px 6px calc(10px + env(safe-area-inset-bottom));z-index:20}
 nav button{border:0;background:none;font-size:14px;font-weight:700;color:var(--muted);padding:6px 0;cursor:pointer}
@@ -151,6 +155,7 @@ input,select,textarea{width:100%;border:1.5px solid #d8e2e6;border-radius:12px;p
   <label>名稱</label><input id="pTitle" placeholder="要去哪裡 / 做什麼">
   <label>分類</label>
   <select id="pCat"><option>景點</option><option>咖啡</option><option>小店</option><option>餐廳</option><option>購物</option><option>住宿</option><option>交通</option><option>其他</option></select>
+  <label>地址 / 連結（選填）</label><input id="pAddr" placeholder="貼上 Naver 連結，或填地址文字">
   <label>備註</label><textarea id="pNote" rows="2"></textarea>
   <div class="dlg-btns"><button class="btn ghost" id="pCancel">取消</button><button class="btn" id="pSave">儲存</button></div>
 </dialog>
@@ -185,6 +190,64 @@ const REGIONS=[
 ["🎬 南浦・影島",["부산BIFF거리","아트박스 부산광복1호점","오니츠카타이거 광복점","옵티마웰니스뮤지엄남포약국","아르떼뮤지엄 부산","부산 송도해상케이블카"]],
 ["🍲 其他",["합천일류돼지국밥"]]
 ];
+const INFO={
+"호빵맨의 겨울빵학 팝업스토어":["小店","麵包超人冬季快閃店"],
+"서전로38번길 43-3":["其他","地址標記（田浦一帶）"],
+"꽁테무아":["咖啡","田浦咖啡廳"],
+"서면365약국":["藥局","西面藥局，買常備藥"],
+"브라켓테이블":["小店","餐具與居家小物選物"],
+"더플레인":["小店","耳環飾品店"],
+"메이드바이 서면":["小店","手帳、貼紙、明信片文具"],
+"루프트 & 루프트맨션":["小店","服飾與生活選物"],
+"센티카 전포":["小店","香氛保養選物"],
+"오브젝트 서면점":["小店","生活雜貨選物店"],
+"카시나 전포":["購物","潮流服飾球鞋店"],
+"스투 테라스":["咖啡","早午餐咖啡廳"],
+"파니에":["小店","居家小物選物"],
+"띵스오브노트 전포점":["小店","文具選物，空間安靜"],
+"페이퍼가든 본점":["小店","紙品文具小物"],
+"마 벨 미뇽":["小店","法式感雜貨小店"],
+"포셋 전포":["小店","書店與文具"],
+"런던베이글뮤지엄 부산":["咖啡","人氣貝果店（樂天百貨地下）"],
+"올리브영 서면가야대로점":["購物","韓國美妝藥妝連鎖"],
+"다이소 부산서면2호점":["購物","百元生活雜貨"],
+"롯데백화점 부산본점":["購物","西面樂天百貨"],
+"노랑통닭 부전점":["餐廳","韓式炸雞，住宿附近"],
+"AVIVERE Company":["小店","香氛、飾品、服飾選物"],
+"패치킹 부산점":["小店","客製布貼與吊飾"],
+"옵젵상가 서면점":["小店","文具、吊飾、居家小物"],
+"버터샵 서면문화로점":["小店","禮品雜貨小店"],
+"워너비 서면점":["購物","平價女裝"],
+"착한구두 부산 서면점":["購物","平價鞋店"],
+"민락로 17":["其他","地址標記（民樂一帶）"],
+"미루꾸커피 부산광안점":["咖啡","廣安里咖啡廳"],
+"베이스먼트":["餐廳","地下酒吧，晚上小酌"],
+"리코리카":["咖啡","空間寬敞，正對廣安大橋看海"],
+"코지모지":["小店","餐具生活選物，有店貓"],
+"띵스오브노트 광안점":["小店","文具選物，空間安靜"],
+"브리즈 아카이브 컨셉 스토어":["小店","服飾概念店（民樂）"],
+"브리즈 아카이브":["小店","生活選物（廣安）"],
+"광안리해수욕장":["景點","海灘，看廣安大橋夜景"],
+"송헌집":["餐廳","韓式料理餐廳"],
+"프론트커피":["咖啡","高樓層看海咖啡"],
+"블루보틀 부산 민락 카페":["咖啡","藍瓶咖啡民樂店"],
+"블루랩약국":["藥局","南川洞藥局"],
+"컵앤컵":["咖啡","白色木質簡約，座位寬敞"],
+"라푀유 광안점":["咖啡","法式麵包咖啡，可頌鹽麵包"],
+"모모스커피 마린시티점":["咖啡","釜山知名咖啡品牌"],
+"루프트맨션 해운대":["小店","服飾生活選物（海雲台）"],
+"해운대암소갈비집":["餐廳","海雲台烤牛排骨名店"],
+"신세계백화점 센텀시티점":["購物","新世界百貨 Centum City"],
+"블루보틀 부산기장 카페":["咖啡","藍瓶咖啡機張店，海岸邊"],
+"피크스퀘어":["咖啡","機張海岸大型咖啡廳"],
+"부산BIFF거리":["景點","釜山影展街道，小吃攤"],
+"아트박스 부산광복1호점":["小店","文具雜貨連鎖"],
+"오니츠카타이거 광복점":["購物","鞋店"],
+"옵티마웰니스뮤지엄남포약국":["藥局","大型藥局，藥妝齊全"],
+"아르떼뮤지엄 부산":["景點","沉浸式光影美術館（影島）"],
+"부산 송도해상케이블카":["景點","海上纜車，水晶車廂看海"],
+"합천일류돼지국밥":["餐廳","豬肉湯飯，24 小時（沙上）"]
+};
 let state={plan:{},expenses:{},visited:{},memo:"",rate:43};
 let curTab="places",curDay=DAYS[0][0],editId=null,pendingPlace=null;
 const $=id=>document.getElementById(id);
@@ -224,7 +287,7 @@ function renderPlaces(){
     <div class="card">${names.map(n=>{const done=!!state.visited[key(n)];return `
       <div class="place ${done?"done":""}">
         <input type="checkbox" ${done?"checked":""} data-visit="${esc(n)}" aria-label="已去過">
-        <div class="name"><a target="_blank" rel="noopener" href="https://map.naver.com/p/search/${encodeURIComponent(n+" 부산")}">${esc(n)}</a></div>
+        <div class="name"><a target="_blank" rel="noopener" href="https://map.naver.com/p/search/${encodeURIComponent(n+" 부산")}">${esc(n)}</a>${INFO[n]?`<div class="intro"><span class="tag t-${INFO[n][0]}">${INFO[n][0]}</span>${esc(INFO[n][1])}</div>`:""}</div>
         <button class="btn ghost small" data-add="${esc(n)}">＋行程</button>
       </div>`}).join("")}</div>`).join("");
   document.querySelectorAll("[data-visit]").forEach(c=>c.onchange=()=>push("/visited/"+key(c.dataset.visit),"PUT",c.checked||null));
@@ -234,7 +297,7 @@ $("dayBtns").innerHTML=DAYS.map(([d,w,n])=>`<p><button class="btn" style="width:
 document.querySelectorAll("[data-day]").forEach(b=>b.onclick=async()=>{
   $("dayDlg").close();
   const items=Object.values(state.plan[b.dataset.day]||{});
-  await push(`/plan/${b.dataset.day}/${uid()}`,"PUT",{time:"",title:pendingPlace,note:"",cat:"景點",done:false,order:items.length});
+  await push(`/plan/${b.dataset.day}/${uid()}`,"PUT",{time:"",title:pendingPlace,addr:"https://map.naver.com/p/search/"+encodeURIComponent(pendingPlace+" 부산"),note:"",cat:"景點",done:false,order:items.length});
   alert("已排入 "+b.dataset.day.slice(5).replace("-","/"));
 });
 $("dCancel").onclick=()=>$("dayDlg").close();
@@ -245,6 +308,16 @@ function renderDates(){
   document.querySelectorAll(".date").forEach(b=>b.onclick=()=>{curDay=b.dataset.d;renderPlan();});
 }
 function dayItems(day){return Object.entries(state.plan[day]||{}).map(([id,v])=>({id,...v})).sort((a,b)=>(a.order||0)-(b.order||0));}
+function addrHtml(addr){
+  addr=(addr||"").trim();if(!addr)return "";
+  const isUrl=/^(https?:\/\/|www\.|naver\.me\/|map\.naver\.com\/)/i.test(addr);
+  if(isUrl){
+    const href=/^https?:\/\//i.test(addr)?addr:"https://"+addr;
+    const label=/naver/i.test(addr)?"📍 Naver 地圖":"📍 開啟連結";
+    return `<div class="addr"><a target="_blank" rel="noopener" href="${esc(href)}">${label}</a></div>`;
+  }
+  return `<div class="addr"><a target="_blank" rel="noopener" href="https://map.naver.com/p/search/${encodeURIComponent(addr+" 부산")}">📍 ${esc(addr)}</a></div>`;
+}
 function renderPlan(){
   renderDates();
   $("flightPill").innerHTML=curDay==="2026-12-29"?'<div class="pill">✈️ CI188｜TPE 07:25 → PUS 10:35</div>':curDay==="2027-01-02"?'<div class="pill">✈️ CI189｜PUS 11:50 → TPE 13:30</div>':"";
@@ -255,6 +328,7 @@ function renderPlan(){
       <div class="body">
         <span class="tag t-${esc(it.cat||"其他")}">${esc(it.cat||"其他")}</span>
         <div class="title">${esc(it.time)} ${esc(it.title)}</div>
+        ${addrHtml(it.addr)}
         ${it.note?`<div class="muted">${esc(it.note)}</div>`:""}
         <div class="rowbtns">
           <button class="btn ghost small" data-up="${it.id}" ${i===0?"disabled":""}>↑</button>
@@ -271,7 +345,7 @@ function renderPlan(){
   document.querySelectorAll("[data-down]").forEach(b=>b.onclick=()=>swap(items.findIndex(x=>x.id===b.dataset.down),items.findIndex(x=>x.id===b.dataset.down)+1));
   document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{
     const it=items.find(x=>x.id===b.dataset.edit);editId=it.id;
-    $("planDlgTitle").textContent="編輯行程";$("pTime").value=it.time||"";$("pTitle").value=it.title||"";$("pCat").value=it.cat||"景點";$("pNote").value=it.note||"";
+    $("planDlgTitle").textContent="編輯行程";$("pTime").value=it.time||"";$("pTitle").value=it.title||"";$("pCat").value=it.cat||"景點";$("pAddr").value=it.addr||"";$("pNote").value=it.note||"";
     $("planDlg").showModal();
   });
 }
@@ -279,7 +353,7 @@ $("pCancel").onclick=()=>$("planDlg").close();
 $("pSave").onclick=async()=>{
   const title=$("pTitle").value.trim();if(!title)return alert("請填名稱");
   const items=dayItems(curDay),old=items.find(x=>x.id===editId);
-  const data={time:$("pTime").value.trim(),title,cat:$("pCat").value,note:$("pNote").value.trim(),done:old?!!old.done:false,order:old?(old.order||0):items.length};
+  const data={time:$("pTime").value.trim(),title,cat:$("pCat").value,addr:$("pAddr").value.trim(),note:$("pNote").value.trim(),done:old?!!old.done:false,order:old?(old.order||0):items.length};
   $("planDlg").close();
   await push(`/plan/${curDay}/${editId||uid()}`,"PUT",data);editId=null;
 };
@@ -318,7 +392,7 @@ $("saveRate").onclick=()=>{const r=Number($("rate").value);if(r>0)push("/rate","
 $("saveMemo").onclick=()=>push("/memo","PUT",$("memo").value);
 
 $("fab").onclick=()=>{
-  if(curTab==="plan"){editId=null;$("planDlgTitle").textContent="新增行程";$("pTime").value=$("pTitle").value=$("pNote").value="";$("planDlg").showModal();}
+  if(curTab==="plan"){editId=null;$("planDlgTitle").textContent="新增行程";$("pTime").value=$("pTitle").value=$("pAddr").value=$("pNote").value="";$("planDlg").showModal();}
   if(curTab==="money")$("expDlg").showModal();
 };
 
