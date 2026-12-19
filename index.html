@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>The Escape We Deserve — 釜山行 12/29–1/2</title>
 <style>
 :root{--mist:#8aa5b1;--mist-dark:#6e8b99;--ink:#243b4a;--bg:#eef3f5;--card:#fff;--muted:#7a8b94;--blue:#2f6fed}
@@ -67,7 +70,7 @@ input,select,textarea{width:100%;border:1.5px solid #d8e2e6;border-radius:12px;p
 <header>
   <div class="txt">
     <h1>The Escape<br>We Deserve</h1>
-    <p>Three Girls' Busan Trip<br>(Yes, We Planned It Around Cafés)<br>2026/12/29 – 2027/1/2 · Ivy · Delia · Ya</p>
+    <p>Three Girls' Busan Trip<br>2026/12/29 – 2027/1/2 · Ivy · Delia · Ya</p>
   </div>
   <img src="image.webp" alt="Ivy、Delia、Ya 三人蠟筆插圖">
 </header>
@@ -138,7 +141,7 @@ input,select,textarea{width:100%;border:1.5px solid #d8e2e6;border-radius:12px;p
     <div id="expList"></div>
   </section>
 
-  <div class="sync" id="syncState">同步中…</div>
+  <div class="sync" id="syncState">同步中… · v3</div>
 </main>
 
 <button id="fab" aria-label="新增">＋</button>
@@ -266,9 +269,9 @@ async function pull(){
   try{
     const d=await req("");
     state={plan:d?.plan||{},expenses:d?.expenses||{},visited:d?.visited||{},memo:d?.memo||"",rate:d?.rate||43};
-    $("syncState").textContent="已同步 · "+new Date().toLocaleTimeString("zh-TW",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+    $("syncState").textContent="已同步 · "+new Date().toLocaleTimeString("zh-TW",{hour:"2-digit",minute:"2-digit",second:"2-digit"})+" · v3";
     render();
-  }catch(e){$("syncState").textContent="同步失敗，檢查網路後會自動重試";}
+  }catch(e){$("syncState").textContent="同步失敗，檢查網路後會自動重試 · v3";}
 }
 async function push(path,method,body){try{await req(path,method,body);await pull();}catch(e){alert("儲存失敗，請檢查網路再試一次");}}
 
@@ -308,8 +311,19 @@ function renderDates(){
   document.querySelectorAll(".date").forEach(b=>b.onclick=()=>{curDay=b.dataset.d;renderPlan();});
 }
 function dayItems(day){return Object.entries(state.plan[day]||{}).map(([id,v])=>({id,...v})).sort((a,b)=>(a.order||0)-(b.order||0));}
-function addrHtml(addr){
-  addr=(addr||"").trim();if(!addr)return "";
+function addrHtml(addr,title){
+  addr=(addr||"").trim();
+  if(!addr){
+    // 舊行程沒有 addr：用標題比對已知地點，自動補 Naver 連結
+    const t=(title||"").trim().replace(/^\d{1,2}\s*[:：]\s*\d{2}\s*/,"").trim();
+    if(!t)return "";
+    const known=REGIONS.flatMap(r=>r[1])
+      .filter(n=>t.includes(n)||(t.length>=2&&n.includes(t)))
+      .sort((a,b)=>b.length-a.length)[0];
+    const q=known||(/[\uAC00-\uD7A3]/.test(t)?t:"");
+    if(!q)return "";
+    return `<div class="addr"><a target="_blank" rel="noopener" href="https://map.naver.com/p/search/${encodeURIComponent(q+" 부산")}">📍 Naver 地圖</a></div>`;
+  }
   const isUrl=/^(https?:\/\/|www\.|naver\.me\/|map\.naver\.com\/)/i.test(addr);
   if(isUrl){
     const href=/^https?:\/\//i.test(addr)?addr:"https://"+addr;
@@ -328,7 +342,7 @@ function renderPlan(){
       <div class="body">
         <span class="tag t-${esc(it.cat||"其他")}">${esc(it.cat||"其他")}</span>
         <div class="title">${esc(it.time)} ${esc(it.title)}</div>
-        ${addrHtml(it.addr)}
+        ${addrHtml(it.addr,it.title)}
         ${it.note?`<div class="muted">${esc(it.note)}</div>`:""}
         <div class="rowbtns">
           <button class="btn ghost small" data-up="${it.id}" ${i===0?"disabled":""}>↑</button>
