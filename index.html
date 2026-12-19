@@ -34,6 +34,10 @@ a{color:var(--mist-dark)}
 .place.done .name a{color:var(--muted);text-decoration:line-through}
 .place .tag{margin:0 6px 0 0;padding:1px 8px;font-size:11px;vertical-align:2px}
 .place .intro{color:var(--muted);font-size:13px;margin-top:2px}
+.intro{color:var(--muted);font-size:13px;margin-top:2px}
+.ko{color:var(--muted);font-size:12px;font-weight:400;margin-top:1px}
+.place.done .name .zh{text-decoration:line-through;color:var(--muted)}
+.plan-item.done .zh{color:var(--muted);text-decoration:line-through}
 .place .status{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:1px;white-space:nowrap}
 .place .status.scheduled{background:#e7f0f3;color:var(--mist-dark)}
 .place .status.visited{background:#e8f6f0;color:#27865f}
@@ -144,7 +148,7 @@ input,select,textarea{width:100%;border:1.5px solid #d8e2e6;border-radius:12px;p
     <div id="expList"></div>
   </section>
 
-  <div class="sync" id="syncState">同步中… · v5</div>
+  <div class="sync" id="syncState">同步中… · v7</div>
 </main>
 
 <button id="fab" aria-label="新增">＋</button>
@@ -158,7 +162,7 @@ input,select,textarea{width:100%;border:1.5px solid #d8e2e6;border-radius:12px;p
 <dialog id="planDlg">
   <h2 id="planDlgTitle">新增行程</h2>
   <label>時間</label><input id="pTime" placeholder="例如 15:00">
-  <label>名稱</label><input id="pTitle" placeholder="要去哪裡 / 做什麼">
+  <label>名稱</label><input id="pTitle" placeholder="可填中文名稱，例如：廣安里看海咖啡">
   <label>分類</label>
   <select id="pCat"><option>景點</option><option>咖啡</option><option>小店</option><option>餐廳</option><option>購物</option><option>住宿</option><option>交通</option><option>其他</option></select>
   <label>地址 / 連結（選填）</label><input id="pAddr" placeholder="貼上 Naver 連結，或填地址文字">
@@ -254,12 +258,13 @@ const INFO={
 "부산 송도해상케이블카":["景點","海上纜車，水晶車廂看海"],
 "합천일류돼지국밥":["餐廳","豬肉湯飯，24 小時（沙上）"]
 };
-const EMBEDDED_PLACES=REGIONS.flatMap(([region,names])=>names.map(name=>({name,region,category:(INFO[name]||["其他",""])[0],intro:(INFO[name]||["其他",""])[1]})));
+const ZH={"호빵맨의 겨울빵학 팝업스토어": "麵包超人冬季快閃店", "서전로38번길 43-3": "西田路38街 43-3（地址標記）", "꽁테무아": "Conte Moi 咖啡", "서면365약국": "西面365藥局", "브라켓테이블": "Bracket Table 餐具選物", "더플레인": "The Plain 飾品", "메이드바이 서면": "made by 西面文具", "루프트 & 루프트맨션": "LUFFT 服飾選物", "센티카 전포": "Sentica 田浦香氛", "오브젝트 서면점": "Object 西面選物", "카시나 전포": "Kasina 田浦潮流店", "스투 테라스": "Stu Terrace 早午餐咖啡", "파니에": "Panier 居家選物", "띵스오브노트 전포점": "Things of Note 田浦文具", "페이퍼가든 본점": "Paper Garden 紙品文具", "마 벨 미뇽": "Ma Belle Mignon 雜貨", "포셋 전포": "Poset 田浦書店文具", "런던베이글뮤지엄 부산": "London Bagel Museum 貝果", "올리브영 서면가야대로점": "Olive Young 西面伽倻大路店", "다이소 부산서면2호점": "大創 Daiso 西面2號店", "롯데백화점 부산본점": "樂天百貨釜山本店", "노랑통닭 부전점": "黃色炸雞 釜田店", "AVIVERE Company": "AVIVERE Company 選物", "패치킹 부산점": "Patch King 布貼吊飾", "옵젵상가 서면점": "Object 商家 西面選物", "버터샵 서면문화로점": "Butter Shop 禮品雜貨", "워너비 서면점": "Wannabe 西面女裝", "착한구두 부산 서면점": "Chaakan 善良鞋店 西面", "삼정타워": "三井塔 Samjung Tower", "블랙업커피 서면본점": "Blackup Coffee 西面本店", "아더에러 서면 스페이스": "ADER error 西面店", "무신사 스탠다드 서면점": "Musinsa Standard 西面店", "CRR 전포": "CRR 田浦寵物用品", "뚜오이": "Ttuoi 田浦咖啡", "서면종합시장": "西面綜合市場", "지즈": "Jizu 日式炸豬排", "농막": "農幕烤豬肉", "서면짱약국": "西面讚藥局", "세월담": "歲月潭烤肉", "달조리법 부산전포점": "Daljori 咖啡 田浦店", "올드맨션 서면전포점": "Old Mansion 烤豬肉", "PH4.13": "PH4.13 田浦服飾", "14바겐": "14 Bagen 咖啡", "스트럿커피": "Strut Coffee 咖啡", "나영환전소": "羅英換錢所", "수변최고돼지국밥 롯데점": "水邊最高豬肉湯飯 樂天店", "올리브영 서면 타운": "Olive Young 西面旗艦店", "어퍼이스트베이커리": "Upper East Bakery 烘焙咖啡", "맛찬들왕소금구이 별관": "味贊王鹽烤肉 別館", "송정3대국밥": "松亭三代豬肉湯飯", "다이소 부산서면점": "大創 Daiso 西面店", "에프엠커피": "FM Coffee 咖啡", "민락로 17": "民樂路 17（地址標記）", "미루꾸커피 부산광안점": "Miluku Coffee 廣安店", "베이스먼트": "Basement 地下酒吧", "리코리카": "RicoRica 咖啡", "코지모지": "COSYMOSY 餐具選物", "띵스오브노트 광안점": "Things of Note 廣安文具", "브리즈 아카이브 컨셉 스토어": "Breeze Archive 概念店", "브리즈 아카이브": "Breeze Archive 生活選物", "광안리해수욕장": "廣安里海水浴場", "송헌집": "松軒家韓式餐廳", "프론트커피": "Front Coffee 看海咖啡", "블루보틀 부산 민락 카페": "Blue Bottle 藍瓶咖啡 民樂店", "블루랩약국": "Blue Lab 藥局", "컵앤컵": "Cup & Cup 咖啡", "라푀유 광안점": "La Feuille 法式麵包咖啡", "샌디스": "Sandy's 咖啡", "워킹홀리데이": "Working Holiday 早午餐咖啡", "수변왕족발보쌈": "水邊王豬腳菜包肉", "센티카 광안": "Sentica 廣安香氛", "수영본가돼지국밥": "水營本家豬肉湯飯", "모모스커피 마린시티점": "Momos Coffee Marine City店", "루프트맨션 해운대": "LUFFT Mansion 海雲台選物", "해운대암소갈비집": "海雲台烤牛排骨", "신세계백화점 센텀시티점": "新世界百貨 Centum City", "블루보틀 부산기장 카페": "Blue Bottle 藍瓶咖啡 機張店", "피크스퀘어": "Peak Square 海岸咖啡", "수변최고돼지국밥 해운대점": "水邊最高豬肉湯飯 海雲台店", "부산BIFF거리": "釜山 BIFF 影展街", "아트박스 부산광복1호점": "Artbox 文具雜貨 光復店", "오니츠카타이거 광복점": "Onitsuka Tiger 鬼塚虎 光復店", "옵티마웰니스뮤지엄남포약국": "Optima Wellness 南浦藥局", "아르떼뮤지엄 부산": "Arte Museum 光影美術館", "부산 송도해상케이블카": "松島海上纜車", "아게": "Age 影島咖啡", "합천일류돼지국밥": "陜川一流豬肉湯飯"};
+const EMBEDDED_PLACES=REGIONS.flatMap(([region,names])=>names.map(name=>({name,region,category:(INFO[name]||["其他",""])[0],intro:(INFO[name]||["其他",""])[1],zh:ZH[name]||name})));
 let placesData=EMBEDDED_PLACES;
 function normalizePlaces(raw){
   if(!raw)return null;
   const arr=Array.isArray(raw)?raw:Object.keys(raw).sort((a,b)=>(isNaN(a)||isNaN(b)?String(a).localeCompare(String(b)):Number(a)-Number(b))).map(k=>raw[k]);
-  const list=arr.filter(x=>x&&x.name).map(x=>({name:String(x.name),region:String(x.region||"🍲 其他"),category:String(x.category||x.cat||"其他"),intro:String(x.intro||"")}));
+  const list=arr.filter(x=>x&&x.name).map(x=>({name:String(x.name),region:String(x.region||"🍲 其他"),category:String(x.category||x.cat||"其他"),intro:String(x.intro||""),zh:String(x.zh||ZH[String(x.name)]||x.name)}));
   return list.length?list:null;
 }
 let state={plan:{},expenses:{},visited:{},memo:"",rate:43,places:null};
@@ -281,9 +286,9 @@ async function pull(){
     const d=await req("");
     state={plan:d?.plan||{},expenses:d?.expenses||{},visited:d?.visited||{},memo:d?.memo||"",rate:d?.rate||43,places:d?.places||null};
     placesData=normalizePlaces(state.places)||EMBEDDED_PLACES;
-    $("syncState").textContent="已同步 · "+new Date().toLocaleTimeString("zh-TW",{hour:"2-digit",minute:"2-digit",second:"2-digit"})+" · v5";
+    $("syncState").textContent="已同步 · "+new Date().toLocaleTimeString("zh-TW",{hour:"2-digit",minute:"2-digit",second:"2-digit"})+" · v7";
     render();
-  }catch(e){$("syncState").textContent="同步失敗，檢查網路後會自動重試 · v5";}
+  }catch(e){$("syncState").textContent="同步失敗，檢查網路後會自動重試 · v7";}
 }
 async function push(path,method,body){try{await req(path,method,body);await pull();}catch(e){alert("儲存失敗，請檢查網路再試一次");}}
 
@@ -307,6 +312,12 @@ function isScheduled(name){
     return title===name||title.includes(name)||addr.includes(encoded)||decodedAddr.includes(name);
   }));
 }
+function matchPlace(title,addr){
+  const t=String(title||"").trim().replace(/^\d{1,2}\s*[:：]\s*\d{2}\s*/,"").trim();
+  let decoded=String(addr||"");try{decoded=decodeURIComponent(decoded);}catch(e){}
+  return placesData.filter(pl=>t===pl.name||t.includes(pl.name)||(t.length>=2&&pl.name.includes(t))||decoded.includes(pl.name))
+    .sort((a,b)=>b.name.length-a.name.length)[0]||null;
+}
 function renderPlaces(){
   const groups=[];const byRegion={};
   placesData.forEach(pl=>{if(!byRegion[pl.region]){byRegion[pl.region]=[];groups.push(pl.region);}byRegion[pl.region].push(pl);});
@@ -315,7 +326,7 @@ function renderPlaces(){
     <div class="card">${list.map(pl=>{const n=pl.name;const visited=!!state.visited[key(n)];const scheduled=isScheduled(n);const done=visited||scheduled;const status=`${scheduled?'<span class="status scheduled">已排入</span>':""}${visited?'<span class="status visited">已去過</span>':""}`;return `
       <div class="place ${done?"done":""}">
         <input type="checkbox" ${visited?"checked":""} data-visit="${esc(n)}" aria-label="已去過">
-        <div class="name"><a target="_blank" rel="noopener" href="https://map.naver.com/p/search/${encodeURIComponent(n+" 부산")}">${esc(n)}</a>${status}${pl.intro||pl.category?`<div class="intro"><span class="tag t-${esc(pl.category||"其他")}">${esc(pl.category||"其他")}</span>${esc(pl.intro||"")}</div>`:""}</div>
+        <div class="name"><a class="zh" target="_blank" rel="noopener" href="https://map.naver.com/p/search/${encodeURIComponent(n+" 부산")}">${esc(pl.zh||n)}</a>${status}<div class="ko">${esc(n)}</div>${pl.intro||pl.category?`<div class="intro"><span class="tag t-${esc(pl.category||"其他")}">${esc(pl.category||"其他")}</span>${esc(pl.intro||"")}</div>`:""}</div>
         <button class="btn ghost small" data-add="${esc(n)}">＋行程</button>
       </div>`}).join("")}</div>`}).join("");
   document.querySelectorAll("[data-visit]").forEach(c=>c.onchange=()=>push("/visited/"+key(c.dataset.visit),"PUT",c.checked||null));
@@ -325,7 +336,7 @@ $("dayBtns").innerHTML=DAYS.map(([d,w,n])=>`<p><button class="btn" style="width:
 document.querySelectorAll("[data-day]").forEach(b=>b.onclick=async()=>{
   $("dayDlg").close();
   const items=Object.values(state.plan[b.dataset.day]||{});
-  await push(`/plan/${b.dataset.day}/${uid()}`,"PUT",{time:"",title:pendingPlace,addr:"https://map.naver.com/p/search/"+encodeURIComponent(pendingPlace+" 부산"),note:"",cat:"景點",done:false,order:items.length});
+  const pl=placesData.find(x=>x.name===pendingPlace);await push(`/plan/${b.dataset.day}/${uid()}`,"PUT",{time:"",title:pendingPlace,zh:pl?(pl.zh||""):"",addr:"https://map.naver.com/p/search/"+encodeURIComponent(pendingPlace+" 부산"),note:"",cat:pl?(pl.category||"景點"):"景點",done:false,order:items.length});
   alert("已排入 "+b.dataset.day.slice(5).replace("-","/"));
 });
 $("dCancel").onclick=()=>$("dayDlg").close();
@@ -361,12 +372,14 @@ function renderPlan(){
   renderDates();
   $("flightPill").innerHTML=curDay==="2026-12-29"?'<div class="pill">✈️ CI188｜TPE 07:25 → PUS 10:35</div>':curDay==="2027-01-02"?'<div class="pill">✈️ CI189｜PUS 11:50 → TPE 13:30</div>':"";
   const items=dayItems(curDay);
-  $("planList").innerHTML=items.length?items.map((it,i)=>`
+  $("planList").innerHTML=items.length?items.map((it,i)=>{const pl=matchPlace(it.title,it.addr);const zh=it.zh||(pl?pl.zh:"");return `
     <div class="card plan-item ${it.done?"done":""}">
       <input type="checkbox" ${it.done?"checked":""} data-done="${it.id}">
       <div class="body">
         <span class="tag t-${esc(it.cat||"其他")}">${esc(it.cat||"其他")}</span>
-        <div class="title">${esc(it.time)} ${esc(it.title)}</div>
+        <div class="title">${esc(it.time)} <span class="zh">${esc(zh||it.title)}</span></div>
+        ${zh&&zh!==it.title?`<div class="ko">${esc(it.title)}</div>`:""}
+        ${pl?`<div class="intro muted"><span class="tag t-${esc(pl.category||"其他")}">${esc(pl.category||"其他")}</span> ${esc(pl.intro||"")}</div>`:""}
         ${addrHtml(it.addr,it.title)}
         ${it.note?`<div class="muted">${esc(it.note)}</div>`:""}
         <div class="rowbtns">
@@ -376,10 +389,10 @@ function renderPlan(){
           <button class="btn ghost small" data-del="${it.id}">刪除</button>
         </div>
       </div>
-    </div>`).join(""):'<div class="card muted">這天還沒有行程，點右下角 ＋ 新增，或到「地點」頁把店排進來。</div>';
+    </div>`}).join(""):'<div class="card muted">這天還沒有行程，點右下角 ＋ 新增，或到「地點」頁把店排進來。</div>';
   const swap=async(i,j)=>{const a=items[i],b=items[j];await req(`/plan/${curDay}/${a.id}/order`,"PUT",j);await push(`/plan/${curDay}/${b.id}/order`,"PUT",i);};
   document.querySelectorAll("[data-done]").forEach(c=>c.onchange=()=>push(`/plan/${curDay}/${c.dataset.done}/done`,"PUT",c.checked));
-  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{if(confirm("刪除這個行程？"))push(`/plan/${curDay}/${b.dataset.del}`,"DELETE");});
+  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{b.disabled=true;b.textContent="刪除中";await push(`/plan/${curDay}/${b.dataset.del}`,"DELETE");});
   document.querySelectorAll("[data-up]").forEach(b=>b.onclick=()=>swap(items.findIndex(x=>x.id===b.dataset.up),items.findIndex(x=>x.id===b.dataset.up)-1));
   document.querySelectorAll("[data-down]").forEach(b=>b.onclick=()=>swap(items.findIndex(x=>x.id===b.dataset.down),items.findIndex(x=>x.id===b.dataset.down)+1));
   document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{
@@ -392,7 +405,7 @@ $("pCancel").onclick=()=>$("planDlg").close();
 $("pSave").onclick=async()=>{
   const title=$("pTitle").value.trim();if(!title)return alert("請填名稱");
   const items=dayItems(curDay),old=items.find(x=>x.id===editId);
-  const data={time:$("pTime").value.trim(),title,cat:$("pCat").value,addr:$("pAddr").value.trim(),note:$("pNote").value.trim(),done:old?!!old.done:false,order:old?(old.order||0):items.length};
+  const pl=matchPlace(title,$("pAddr").value.trim());const data={time:$("pTime").value.trim(),title,zh:pl?(pl.zh||""):(old?(old.zh||""):""),cat:$("pCat").value,addr:$("pAddr").value.trim(),note:$("pNote").value.trim(),done:old?!!old.done:false,order:old?(old.order||0):items.length};
   $("planDlg").close();
   await push(`/plan/${curDay}/${editId||uid()}`,"PUT",data);editId=null;
 };
@@ -416,7 +429,7 @@ function renderMoney(){
       <div class="amt">${krw(e.amount)}<div class="muted">${twd(e.amount)}</div></div>
       <button class="btn ghost small" data-edel="${e.id}">刪除</button></div>`).join(""):'<div class="muted">還沒有花費</div>'}</div>`;
   }).join("");
-  document.querySelectorAll("[data-edel]").forEach(b=>b.onclick=()=>{if(confirm("刪除這筆花費？"))push("/expenses/"+b.dataset.edel,"DELETE");});
+  document.querySelectorAll("[data-edel]").forEach(b=>b.onclick=async()=>{b.disabled=true;b.textContent="刪除中";await push("/expenses/"+b.dataset.edel,"DELETE");});
 }
 $("eAmt").oninput=()=>{$("eTwdPreview").textContent=$("eAmt").value?twd($("eAmt").value):"";};
 $("eCancel").onclick=()=>$("expDlg").close();
@@ -439,6 +452,11 @@ function render(){
   renderPlaces();renderPlan();renderMoney();
   if(document.activeElement!==$("memo"))$("memo").value=state.memo||"";
 }
+document.addEventListener("click",async e=>{
+  const del=e.target.closest("[data-del]"),edel=e.target.closest("[data-edel]");
+  if(del){del.disabled=true;del.textContent="刪除中";await push(`/plan/${curDay}/${del.dataset.del}`,"DELETE");}
+  if(edel){edel.disabled=true;edel.textContent="刪除中";await push("/expenses/"+edel.dataset.edel,"DELETE");}
+});
 render();pull();setInterval(pull,5000);
 </script>
 </body>
